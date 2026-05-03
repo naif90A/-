@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة الموظفين | مشاتل الناصرية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Hind+Siliguri:wght@400;700&display=swap');
+        :root { --gold: #d4af37; --dark: #0a0a0a; --panel: #161b22; }
+        body { font-family: 'Cairo', 'Hind Siliguri', sans-serif; background: var(--dark); color: #e6edf3; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 20px; }
+        .portal-card { background: var(--panel); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 28px; width: 100%; max-width: 480px; padding: 35px; box-shadow: 0 25px 70px rgba(0,0,0,0.9); position: relative; overflow: hidden; }
+        .portal-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 5px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+        .lang-btn { position: absolute; top: 20px; left: 20px; background: rgba(212, 175, 55, 0.15); border: 1px solid var(--gold); color: var(--gold); padding: 6px 18px; border-radius: 25px; font-size: 13px; cursor: pointer; z-index: 10; transition: 0.3s; font-weight: 900; }
+        .asset-icon { background: #0d1117; padding: 12px; border-radius: 15px; text-align: center; border: 1px solid #30363d; transition: 0.3s; }
+        .asset-owned { border-color: var(--gold); color: var(--gold); }
+        .asset-none { opacity: 0.2; filter: grayscale(1); }
+        .action-btn { background: #1c2128; border: 1px solid #30363d; border-radius: 18px; padding: 18px 10px; text-align: center; cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .action-btn:hover { border-color: var(--gold); background: rgba(212, 175, 55, 0.08); transform: translateY(-3px); }
+        .shimmer { background: linear-gradient(90deg, var(--gold), #fff, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% auto; animation: shine 3s linear infinite; }
+        @keyframes shine { to { background-position: 200% center; } }
+        .gold-label { color: var(--gold); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; display: block; border-right: 3px solid var(--gold); padding-right: 8px; }
+        input::placeholder { font-size: 14px; opacity: 0.5; }
+    </style>
+</head>
+<body>
+    <button onclick="toggleLang()" class="lang-btn" id="langBtn">বাংলা / BN</button>
+
+    <div class="portal-card">
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-black shimmer" id="title">مشاتل الناصرية</h1>
+            <p class="text-slate-500 text-xs tracking-[0.2em] mt-2 font-bold" id="subtitle">نظام الاستعلام الذاتي للعمال</p>
+        </div>
+
+        <!-- صندوق تسجيل الدخول -->
+        <div id="search-box" class="space-y-4">
+            <div>
+                <input type="text" id="empID" class="w-full p-4 rounded-xl bg-[#0d1117] border border-[#30363d] text-center text-2xl font-mono focus:border-[#d4af37] outline-none transition-all mb-3" placeholder="ID Number">
+                <input type="password" id="empPass" class="w-full p-4 rounded-xl bg-[#0d1117] border border-[#30363d] text-center text-2xl focus:border-[#d4af37] outline-none transition-all" placeholder="Password / পাসওয়ার্ড">
+                <p id="passHint" class="text-[10px] text-slate-500 text-center mt-2 font-bold">لأول مرة؟ اختر كلمة مرور واحفظها | প্রথমবার? একটি পাসওয়ার্ড তৈরি করুন</p>
+            </div>
+            <button onclick="checkEmployee()" class="w-full bg-[#d4af37] hover:bg-[#b8962d] text-black font-black py-5 rounded-2xl text-lg shadow-lg transition-all active:scale-95" id="btnSearch">دخول النظام | লগইন করুন</button>
+        </div>
+
+        <!-- صندوق النتائج -->
+        <div id="result-box" class="hidden">
+            <div class="bg-black/40 p-6 rounded-3xl border border-white/5 mb-6">
+                <div class="text-center mb-6">
+                    <h2 id="res-name" class="text-2xl font-black text-white mb-1">---</h2>
+                    <p id="res-dept" class="text-[#d4af37] font-bold text-sm tracking-wide"></p>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-slate-900/80 p-4 rounded-2xl border border-white/5 text-center">
+                        <p class="text-[10px] text-slate-500 mb-1" id="lblSalary">الراتب المستحق</p>
+                        <p id="res-salary" class="font-black text-emerald-400 text-lg"></p>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-2xl border border-white/5 text-center">
+                        <p class="text-[10px] text-slate-500 mb-1" id="lblLoans">إجمالي السلف</p>
+                        <p id="res-loans" class="font-black text-red-500 text-lg"></p>
+                    </div>
+                </div>
+
+                <span class="gold-label" id="lblActions">العمليات السريعة</span>
+                <div class="grid grid-cols-3 gap-3 mb-8">
+                    <div onclick="sendRequest('طلب سلفة')" class="action-btn">
+                        <i class="fas fa-hand-holding-dollar text-gold text-xl mb-2"></i>
+                        <p class="text-[10px] font-black" id="reqLoan">سلفة</p>
+                    </div>
+                    <div onclick="sendRequest('طلب أوفرتايم')" class="action-btn">
+                        <i class="fas fa-clock text-gold text-xl mb-2"></i>
+                        <p class="text-[10px] font-black" id="reqOvertime">إضافي</p>
+                    </div>
+                    <div onclick="sendRequest('تقديم شكوى')" class="action-btn">
+                        <i class="fas fa-bullhorn text-gold text-xl mb-2"></i>
+                        <p class="text-[10px] font-black" id="reqComplaint">شكوى</p>
+                    </div>
+                </div>
+
+                <span class="gold-label" id="lblAssets">العهد المستلمة</span>
+                <div class="grid grid-cols-5 gap-2 mb-6" id="assets-grid"></div>
+                
+                <div id="last-req-status" class="hidden border-t border-white/10 pt-5 mt-2">
+                    <p class="text-[10px] text-slate-500 mb-2 italic" id="lblLastStatus">حالة آخر طلب لك:</p>
+                    <div id="status-badge" class="w-full text-center py-3 rounded-xl font-black text-xs uppercase tracking-wider"></div>
+                </div>
+            </div>
+            
+            <button onclick="window.location.reload()" class="w-full py-2 text-slate-500 hover:text-white transition text-xs font-bold" id="btnBack">تسجيل الخروج | লগ আউট</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'ar';
+        let loggedEmp = null;
+        
+        const dict = {
+            ar: { 
+                title: "مشاتل الناصرية", subtitle: "نظام الاستعلام الذاتي للعمال", btnSearch: "دخول النظام", lblSalary: "الراتب المستحق", lblLoans: "السلف المسجلة", lblAssets: "العهد المستلمة", lblActions: "العمليات السريعة", lblLastStatus: "حالة آخر طلب لك:", reqLoan: "طلب سلفة", reqOvertime: "أوفرتايم", reqComplaint: "شكوى / بلاغ", btnBack: "تسجيل الخروج", errorId: "الرقم الوظيفي غير موجود", errorPass: "كلمة المرور غير صحيحة", setPassOk: "تم تعيين كلمة مرورك بنجاح", promptMsg: "اكتب تفاصيل طلبك هنا:", sentOk: "تم إرسال طلبك بنجاح", st_pending: "بانتظار المراجعة", st_working: "جاري العمل على طلبك", st_approved: "تمت الموافقة ✓", st_rejected: "نعتذر، تم الرفض ✕"
+            },
+            bn: { 
+                title: "নাসেরিয়া নার্সারি", subtitle: "শ্রমিক স্ব-তদন্ত সিস্টেম", btnSearch: "লগইন করুন", lblSalary: "প্রাপ্য বেতন", lblLoans: "মোট ঋণ (অ্যাডভান্স)", lblAssets: "প্রাপ্ত সম্পদ (আমানত)", lblActions: "দ্রুত অনুরোধ", lblLastStatus: "আপনার শেষ অনুরোধের অবস্থা:", reqLoan: "বেতন অগ্রিম", reqOvertime: "ওভারটাইম", reqComplaint: "অভিযোগ", btnBack: "লগ আউট", errorId: "আইডি নম্বরটি সঠিক নয়", errorPass: "পাসওয়ার্ড ভুল", setPassOk: "আপনার পাসওয়ার্ড সফলভাবে সেট করা হয়েছে", promptMsg: "আপনার অনুরোধের বিবরণ লিখুন:", sentOk: "আপনার অনুরোধ সফলভাবে পাঠানো হয়েছে", st_pending: "পর্যালোচনার অপেক্ষায়", st_working: "আপনার অনুরোধে কাজ চলছে", st_approved: "অনুমোদিত হয়েছে ✓", st_rejected: "দুঃখিত, প্রত্যাখ্যাত হয়েছে ✕"
+            }
+        };
+
+        function toggleLang() {
+            currentLang = currentLang === 'ar' ? 'bn' : 'ar';
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'বাংলা / BN' : 'عربي / AR';
+            Object.keys(dict[currentLang]).forEach(id => { if(document.getElementById(id)) document.getElementById(id).innerText = dict[currentLang][id]; });
+        }
+
+        function checkEmployee() {
+            const id = document.getElementById('empID').value;
+            const pass = document.getElementById('empPass').value;
+            if(!id || !pass) return;
+
+            const staffData = JSON.parse(localStorage.getItem('nas_staff')) || [];
+            let employee = staffData.find(s => s.empId == id);
+            
+            if(!employee) {
+                alert(dict[currentLang].errorId);
+                return;
+            }
+
+            // نظام كلمة المرور لأول مرة
+            if (!employee.password) {
+                employee.password = pass; // تعيين كلمة المرور
+                const idx = staffData.findIndex(s => s.empId == id);
+                staffData[idx] = employee;
+                localStorage.setItem('nas_staff', JSON.stringify(staffData));
+                alert(dict[currentLang].setPassOk);
+            } else {
+                if (employee.password !== pass) {
+                    alert(dict[currentLang].errorPass);
+                    return;
+                }
+            }
+
+            loggedEmp = employee;
+            document.getElementById('search-box').classList.add('hidden');
+            document.getElementById('result-box').classList.remove('hidden');
+            document.getElementById('res-name').innerText = loggedEmp.name;
+            document.getElementById('res-dept').innerText = loggedEmp.dept;
+            document.getElementById('res-salary').innerText = (loggedEmp.salary || 0) + " SR";
+            document.getElementById('res-loans').innerText = (loggedEmp.totalLoans || 0) + " SR";
+            renderAssets(loggedEmp.assets);
+            updateRequestUI();
+        }
+
+        function renderAssets(assets) {
+            const grid = document.getElementById('assets-grid');
+            const icons = {"هاتف":"fa-mobile","سيارة":"fa-car","سترة":"fa-shirt","منزل":"fa-house","لاسلكي":"fa-walkie-talkie"};
+            grid.innerHTML = Object.keys(assets).map(k => `
+                <div class="asset-icon ${assets[k]?'asset-owned':'asset-none'}">
+                    <i class="fas ${icons[k]} text-sm"></i>
+                </div>
+            `).join('');
+        }
+
+        function sendRequest(type) {
+            const msg = prompt(dict[currentLang].promptMsg);
+            if(msg) {
+                const requests = JSON.parse(localStorage.getItem('nas_worker_requests')) || [];
+                requests.unshift({
+                    id: Date.now(),
+                    empName: loggedEmp.name,
+                    empId: loggedEmp.empId,
+                    dept: loggedEmp.dept,
+                    type: type,
+                    text: msg,
+                    status: 'pending',
+                    time: new Date().toLocaleString('ar-SA')
+                });
+                localStorage.setItem('nas_worker_requests', JSON.stringify(requests));
+                alert(dict[currentLang].sentOk);
+                updateRequestUI();
+            }
+        }
+
+        function updateRequestUI() {
+            if(!loggedEmp) return;
+            const requests = JSON.parse(localStorage.getItem('nas_worker_requests')) || [];
+            const myLastReq = requests.find(r => r.empId == loggedEmp.empId);
+            const container = document.getElementById('last-req-status');
+            const badge = document.getElementById('status-badge');
+            
+            if(myLastReq) {
+                container.classList.remove('hidden');
+                const states = {
+                    'pending': { text: dict[currentLang].st_pending, class: 'bg-slate-800 text-slate-400 border border-slate-700' },
+                    'working': { text: dict[currentLang].st_working, class: 'bg-blue-900/40 text-blue-400 border border-blue-800' },
+                    'approved': { text: dict[currentLang].st_approved, class: 'bg-emerald-900/40 text-emerald-400 border border-emerald-800' },
+                    'rejected': { text: dict[currentLang].st_rejected, class: 'bg-red-900/40 text-red-400 border border-red-800' }
+                };
+                const current = states[myLastReq.status] || states['pending'];
+                badge.innerText = current.text;
+                badge.className = `w-full text-center py-3 rounded-xl font-black text-[11px] uppercase tracking-wider ${current.class}`;
+            }
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'nas_worker_notification' && loggedEmp) {
+                const data = JSON.parse(e.newValue);
+                if (data.targetEmpId == loggedEmp.empId) {
+                    alert(`${dict[currentLang].notifyHead}:\n${data.message}`);
+                    updateRequestUI();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

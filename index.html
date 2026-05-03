@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>الناصرية للمشاتل - نظام الموظفين الملكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        :root { --gold: #d4af37; --dark: #0a0a0a; --panel: #161b22; }
+        body { font-family: 'Cairo', sans-serif; background: var(--dark); color: #e6edf3; overflow: hidden; }
+        
+        /* نظام حماية الدخول */
+        #login-screen { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+        .lock-box { background: var(--panel); padding: 40px; border-radius: 20px; border: 1px solid var(--gold); text-align: center; width: 350px; box-shadow: 0 0 50px rgba(212, 175, 55, 0.1); }
+        .lock-input { background: #000 !important; border: 1px solid var(--gold) !important; color: var(--gold) !important; text-align: center; font-size: 24px; letter-spacing: 4px; margin: 20px 0; border-radius: 10px; padding: 10px; width: 100%; }
+
+        .glass-card { background: var(--panel); border: 1px solid rgba(212, 175, 55, 0.2); border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .sidebar { width: 300px; height: 100vh; background: #000; border-left: 2px solid var(--gold); }
+        .main-content { flex: 1; height: 100vh; overflow-y: auto; padding: 40px; }
+        
+        .btn-action { transition: 0.3s; cursor: pointer; border-radius: 8px; padding: 10px 20px; font-weight: bold; display: flex; align-items: center; gap: 8px; position: relative; }
+        .btn-gold { background: var(--gold); color: #000; }
+        .btn-gold:hover { transform: scale(1.05); filter: brightness(1.2); }
+        
+        .staff-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .staff-table tr { background: #1c2128; transition: 0.3s; }
+        .staff-table tr:hover { background: #2d333b; transform: scale(1.01); }
+        .staff-table td, .staff-table th { padding: 18px; text-align: right; }
+        .staff-table th { color: var(--gold); font-weight: 900; text-transform: uppercase; font-size: 13px; }
+        
+        .icon-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; }
+        .app-icon { background: #1c2128; padding: 20px; border-radius: 20px; text-align: center; border: 1px solid #30363d; cursor: pointer; transition: 0.3s; position: relative; }
+        .app-icon:hover { border-color: var(--gold); background: rgba(212, 175, 55, 0.05); }
+        .app-icon i { font-size: 24px; color: var(--gold); margin-bottom: 10px; }
+        .app-icon p { font-size: 12px; font-weight: bold; }
+
+        .red-dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; background: #ff4d4d; border-radius: 50%; display: none; box-shadow: 0 0 10px #ff4d4d; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(0.9); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.7; } 100% { transform: scale(0.9); opacity: 1; } }
+
+        input, select { background: #0d1117 !important; border: 1px solid #30363d !important; color: white !important; padding: 12px; border-radius: 8px; width: 100%; }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 900; }
+        
+        #mon-response::-webkit-scrollbar { width: 5px; }
+        #mon-response::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 10px; }
+
+        .field-request-card { background: #1c2128; border-right: 4px solid var(--gold); padding: 15px; border-radius: 10px; margin-bottom: 10px; }
+        .st-working { background: #3b82f620; color: #3b82f6; border: 1px solid #3b82f640; }
+        .st-approved { background: #10b98120; color: #10b981; border: 1px solid #10b98140; }
+        .st-rejected { background: #ef444420; color: #ef4444; border: 1px solid #ef444440; }
+    </style>
+</head>
+<body class="flex">
+
+    <!-- شاشة الحماية المضافة -->
+    <div id="login-screen">
+        <div class="lock-box">
+            <h2 class="text-gold font-black text-xl italic mb-4">نظام الناصرية - تسجيل الدخول</h2>
+            <p class="text-slate-500 text-[10px]">برجاء إدخال رمز الدخول للإدارة</p>
+            <input type="password" id="access-pass" class="lock-input" placeholder="••••••••">
+            <button onclick="unlockSystem()" class="btn-gold w-full p-3 rounded-lg font-black shadow-lg">فتح النظام</button>
+        </div>
+    </div>
+
+    <aside class="sidebar flex flex-col p-6">
+        <div class="mb-10 text-center">
+            <h1 class="text-3xl font-black text-gold italic">الناصرية</h1>
+            <p class="text-[10px] text-slate-500 tracking-widest uppercase">نظام إدارة الكوادر</p>
+        </div>
+
+        <div class="space-y-4 flex-1">
+            <div onclick="showTab('dashboard')" class="btn-action hover:bg-gold/10 text-gold"><i class="fas fa-home"></i> التحكم الرئيسي</div>
+            <div onclick="showTab('staff')" class="btn-action hover:bg-gold/10"><i class="fas fa-users"></i> الموظفين والعمال</div>
+            <div onclick="showTab('assets')" class="btn-action hover:bg-gold/10"><i class="fas fa-box-open"></i> عهد الموظفين</div>
+            <div onclick="showTab('complaints')" class="btn-action hover:bg-gold/10">
+                <i class="fas fa-exclamation-triangle"></i> الشكاوى والميدان
+                <span id="complaints-dot" class="red-dot" style="top: 15px; right: 20px;"></span>
+            </div>
+            <div onclick="showTab('monitoring')" class="btn-action hover:bg-gold/10">
+                <i class="fas fa-shield-halved"></i> الرقابة المباشرة
+                <span id="side-dot" class="red-dot" style="top: 15px; right: 20px;"></span>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 mt-auto">
+            <p class="text-[10px] text-slate-400">السيولة النقدية</p>
+            <p class="text-xl font-black text-gold">1,990,000 ر.س</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="flex justify-between items-center mb-10">
+            <h2 id="tab-title" class="text-3xl font-black border-r-4 border-gold pr-4">لوحة التحكم</h2>
+            <div class="flex items-center gap-6 font-mono text-sm">
+                <div class="text-right">
+                    <p class="text-gold font-bold">الدوام: 07:00 AM - 07:00 PM</p>
+                    <p id="live-clock" class="text-white">00:00:00</p>
+                </div>
+                <div class="w-12 h-12 bg-gold rounded-full flex items-center justify-center text-black font-black">TR</div>
+            </div>
+        </div>
+
+        <!-- تبويب لوحة التحكم -->
+        <div id="dashboard-tab" class="tab-content">
+            <div class="icon-grid mb-10">
+                <div class="app-icon" onclick="showTab('staff')"><i class="fas fa-user-plus"></i><p>إضافة موظف</p></div>
+                <div class="app-icon" onclick="showTab('cars')"><i class="fas fa-car"></i><p>السيارات</p></div>
+                <div class="app-icon" onclick="showTab('salaries')"><i class="fas fa-file-invoice-dollar"></i><p>الرواتب</p></div>
+                <div class="app-icon" onclick="showTab('attendance')"><i class="fas fa-calendar-check"></i><p>الحضور</p></div>
+                <div class="app-icon" onclick="showTab('monitoring')">
+                    <i class="fas fa-eye"></i><p>الرقابة</p>
+                    <span id="main-dot" class="red-dot"></span>
+                </div>
+                <div class="app-icon" onclick="showTab('invoices')">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <p>الفواتير</p>
+                </div>
+                <div class="app-icon"><i class="fas fa-truck"></i><p>التوصيل</p></div>
+                <div class="app-icon"><i class="fas fa-tools"></i><p>الصيانة</p></div>
+                <div class="app-icon"><i class="fas fa-water"></i><p>نظام الري</p></div>
+                <div class="app-icon"><i class="fas fa-gavel"></i><p>القانونية</p></div>
+                <div class="app-icon" onclick="showTab('loans')">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                    <p>السلف المالية</p>
+                </div>
+                <div class="app-icon"><i class="fas fa-chart-pie"></i><p>التقارير</p></div>
+                <div class="app-icon"><i class="fas fa-phone-volume"></i><p>اتصالات</p></div>
+                <div class="app-icon"><i class="fas fa-map-location-dot"></i><p>المواقع</p></div>
+                <div class="app-icon"><i class="fas fa-lock"></i><p>الأمن</p></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6">
+                <div class="glass-card p-6 col-span-2">
+                    <h3 class="font-black mb-4"><i class="fas fa-history mr-2 text-gold"></i> آخر نشاطات العمال</h3>
+                    <div id="activity-log" class="space-y-3 text-xs font-mono text-slate-400"></div>
+                </div>
+                <div class="glass-card p-6 text-center">
+                    <h3 class="font-black mb-4">التارقت العام</h3>
+                    <div class="w-32 h-32 border-8 border-gold rounded-full mx-auto flex items-center justify-center">
+                        <span class="text-2xl font-black">85%</span>
+                    </div>
+                    <p class="mt-4 text-xs text-slate-500">تم تحقيق 1.7M من أصل 2M</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- تبويب السلف -->
+        <div id="loans-tab" class="tab-content hidden">
+            <div class="glass-card p-8 max-w-2xl mx-auto">
+                <h3 class="text-2xl font-black text-gold mb-6 italic"><i class="fas fa-search ml-2"></i> نظام السلف الملكي</h3>
+                <div class="space-y-6">
+                    <div class="flex gap-4">
+                        <input type="text" id="loan-search-id" placeholder="أدخل ID الموظف للبحث...">
+                        <button onclick="searchForLoan()" class="btn-gold px-8 rounded-lg font-black">بحث</button>
+                    </div>
+                    
+                    <div id="loan-result" class="hidden border-t border-gold/20 pt-6 space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-black/40 p-4 rounded-lg">
+                                <p class="text-slate-500 text-xs uppercase">الاسم</p>
+                                <p id="loan-name" class="font-bold text-white text-lg">---</p>
+                            </div>
+                            <div class="bg-black/40 p-4 rounded-lg">
+                                <p class="text-slate-500 text-xs uppercase">القسم</p>
+                                <p id="loan-dept" class="font-bold text-gold">---</p>
+                            </div>
+                            <div class="bg-black/40 p-4 rounded-lg font-mono">
+                                <p class="text-slate-500 text-xs uppercase italic">الراتب الأساسي</p>
+                                <p id="loan-salary-view" class="font-bold text-emerald-400">0 ر.س</p>
+                            </div>
+                            <div class="bg-black/40 p-4 rounded-lg font-mono border border-red-500/20">
+                                <p class="text-red-400 text-xs uppercase italic">إجمالي السلف</p>
+                                <p id="loan-total-view" class="font-bold text-red-500">0 ر.س</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-4 items-end bg-gold/5 p-4 rounded-xl border border-gold/10">
+                            <div class="flex-1">
+                                <label class="text-[10px] text-gold mb-2 block font-bold">تسجيل سلفة جديدة (ر.س)</label>
+                                <input type="number" id="loan-amount" placeholder="0.00">
+                            </div>
+                            <button onclick="applyLoan()" class="btn-gold h-[50px] px-6 rounded-lg font-black"><i class="fas fa-check"></i> اعتماد السلفة</button>
+                        </div>
+                        
+                        <button onclick="clearLoans()" class="w-full py-3 bg-red-900/20 text-red-500 rounded-lg text-xs font-black border border-red-500/20 hover:bg-red-500 hover:text-white transition">تصفير سجل السلف لهذا الموظف</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- تبويب الفواتير -->
+        <div id="invoices-tab" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-black text-gold">أرشيف الفواتير المباشرة (الكاميرا)</h3>
+                <button onclick="if(confirm('سيتم حذف الأرشيف نهائياً، هل أنت متأكد؟')){localStorage.removeItem('nas_captured_invoices'); render();}" class="bg-red-900/20 text-red-500 px-4 py-2 rounded-lg text-xs font-bold border border-red-500/20 hover:bg-red-500 hover:text-white transition">
+                    مسح كافة الفواتير
+                </button>
+            </div>
+            <div id="captured-invoices-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6"></div>
+        </div>
+
+        <!-- تبويب الموظفين -->
+        <div id="staff-tab" class="tab-content hidden">
+            <div class="flex justify-between mb-6">
+                <button onclick="document.getElementById('staff-modal').classList.toggle('hidden')" class="btn-gold btn-action"><i class="fas fa-plus"></i> تسجيل موظف جديد</button>
+                <input type="text" placeholder="بحث عن موظف..." class="!w-64">
+            </div>
+            <div class="glass-card overflow-hidden">
+                <table class="staff-table">
+                    <thead>
+                        <tr>
+                            <th>الآيدي (ID)</th>
+                            <th>الاسم</th>
+                            <th>القسم</th>
+                            <th>التخصص</th>
+                            <th>التارقت (ر.س)</th>
+                            <th>الحالة</th>
+                            <th>الإجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staff-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- تبويب السيارات -->
+        <div id="cars-tab" class="tab-content hidden">
+            <div class="flex justify-between mb-6"><button onclick="document.getElementById('car-modal').classList.toggle('hidden')" class="btn-gold btn-action"><i class="fas fa-plus"></i> إضافة سيارة جديدة</button></div>
+            <div class="glass-card overflow-hidden"><table class="staff-table"><thead><tr><th>نوع السيارة</th><th>الفئة</th><th>اللون</th><th>رقم اللوحة</th><th>الإجراء</th></tr></thead><tbody id="cars-list"></tbody></table></div>
+        </div>
+
+        <!-- الرواتب -->
+        <div id="salaries-tab" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-black text-gold italic">كشف مسيرات الرواتب</h3>
+                <button onclick="payAllSalaries()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2 rounded-lg font-black text-sm flex items-center gap-2 transition-all transform hover:scale-105 shadow-lg shadow-emerald-900/20">
+                    <i class="fas fa-money-check-dollar"></i> تم صرف جميع الرواتب (تصفير السلف)
+                </button>
+            </div>
+            <div class="glass-card overflow-hidden">
+                <table class="staff-table">
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>القسم</th>
+                            <th>الراتب الأساسي</th>
+                            <th>السلف</th>
+                            <th>صافي المستحق</th>
+                            <th>تحديث الراتب الأساسي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salaries-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="attendance-tab" class="tab-content hidden"><div class="glass-card overflow-hidden"><table class="staff-table"><thead><tr><th>الاسم</th><th>القسم</th><th>حالة اليوم</th><th>إجراء الحضور</th><th>سجل الموظف</th></tr></thead><tbody id="attendance-list"></tbody></table></div></div>
+        <div id="assets-tab" class="tab-content hidden"><div id="assets-list" class="grid grid-cols-2 gap-6"></div></div>
+
+        <div id="complaints-tab" class="tab-content hidden">
+             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-card p-6">
+                    <h3 class="text-gold font-black mb-4 italic"><i class="fas fa-exclamation-circle ml-2"></i> سجل الملاحظات الإدارية</h3>
+                    <div id="complaints-list" class="space-y-4"></div>
+                </div>
+                <div class="glass-card p-6 border-t-4 border-gold">
+                    <h3 class="text-gold font-black mb-4 italic flex justify-between">
+                        <span><i class="fas fa-satellite-dish ml-2"></i> طلبات الميدان المباشرة</span>
+                        <button onclick="if(confirm('مسح كافة الطلبات؟')){localStorage.removeItem('nas_worker_requests'); renderFieldRequests();}" class="text-[10px] text-red-500 hover:underline">مسح الكل</button>
+                    </h3>
+                    <div id="field-requests-container" class="space-y-3 max-h-[500px] overflow-y-auto pr-2"></div>
+                </div>
+             </div>
+        </div>
+
+        <div id="monitoring-tab" class="tab-content hidden">
+            <div class="glass-card p-6 w-full">
+                <h4 class="text-gold font-black mb-4 text-xl"><i class="fas fa-satellite-dish ml-2"></i> البث المباشر لأوامر الرقابة (Admin)</h4>
+                <div id="mon-response" class="font-mono text-base text-emerald-400 h-[450px] overflow-y-auto bg-black p-6 rounded-xl border border-slate-700 leading-relaxed space-y-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="staff-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-50">
+        <div class="glass-card p-10 w-[500px]">
+            <h3 class="text-2xl font-black text-gold mb-6 italic">تسجيل كادر في الناصرية</h3>
+            <div class="space-y-4">
+                <input type="text" id="name" placeholder="الاسم الكامل">
+                <input type="text" id="iqama" placeholder="رقم الإقامة">
+                <input type="text" id="emp-id" placeholder="الآيدي (ID)">
+                <select id="dept" onchange="toggleEngFields()">
+                    <option value="الرقابه">الرقابه</option>
+                    <option value="المهندسين">المهندسين</option>
+                    <option value="المحاسبين">المحاسبين</option>
+                    <option value="المسوقين">المسوقين</option>
+                    <option value="فريق الصيانه">فريق الصيانه</option>
+                    <option value="عمال الزراعه">عمال الزراعه</option>
+                </select>
+                <div id="eng-options" class="hidden">
+                    <select id="eng-type">
+                        <option value="مهندس زراعي">مهندس زراعي</option>
+                        <option value="مهندس بوليمرات">مهندس بوليمرات</option>
+                    </select>
+                </div>
+                <input type="number" id="target" placeholder="الرقم المطلوب تحقيقه (التارقت)">
+                <div class="flex gap-4">
+                    <button onclick="addStaff()" class="btn-gold flex-1 p-3 font-bold">تأكيد التسجيل</button>
+                    <button onclick="document.getElementById('staff-modal').classList.add('hidden')" class="bg-slate-700 flex-1 p-3 rounded font-bold">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="car-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-50"><div class="glass-card p-10 w-[500px]"><h3 class="text-2xl font-black text-gold mb-6 italic">تسجيل سيارة للمشاتل</h3><div class="space-y-4"><input type="text" id="car-brand" placeholder="نوع السيارة"><select id="car-type"><option>بيك أب (حوض)</option><option>سيدان (صغيرة)</option><option>شاحنة نقل</option></select><input type="text" id="car-color" placeholder="لون السيارة"><input type="text" id="car-plate" placeholder="رقم اللوحة"><div class="flex gap-4"><button onclick="addCar()" class="btn-gold flex-1 p-3 font-bold">حفظ السيارة</button><button onclick="document.getElementById('car-modal').classList.add('hidden')" class="bg-slate-700 flex-1 p-3 rounded font-bold">إلغاء</button></div></div></div></div>
+    <div id="attendance-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-50"><div class="glass-card p-10 w-[400px]"><h3 class="text-2xl font-black text-gold mb-4 italic">سجل أيام الغياب</h3><h4 id="att-staff-name" class="font-bold mb-4 text-emerald-400"></h4><div id="att-history" class="space-y-2 h-48 overflow-y-auto font-mono text-sm border border-slate-700 p-4 rounded bg-black"></div><button onclick="document.getElementById('attendance-modal').classList.add('hidden')" class="mt-4 bg-slate-700 w-full p-3 rounded font-bold">إغلاق الملف</button></div></div>
+
+    <script>
+        // وظائف حماية الدخول المضافة
+        function unlockSystem() {
+            const pass = document.getElementById('access-pass').value;
+            if(pass === "alnasryah") {
+                localStorage.setItem('sys_auth', 'true');
+                document.getElementById('login-screen').style.display = 'none';
+                render(); 
+            } else {
+                alert("رمز الدخول غير صحيح!");
+            }
+        }
+
+        const NAS = {
+            staff: JSON.parse(localStorage.getItem('nas_staff')) || [],
+            cars: JSON.parse(localStorage.getItem('nas_cars')) || [],
+            complaints: [{id:1, name:'عامل صيانة', msg:'يوجد عطل في مولد المشتل رقم 2', status:'pending'}],
+            logs: ['بدء تشغيل نظام الناصرية الإداري...']
+        };
+
+        let currentLoanStaffId = null;
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            const targetTab = document.getElementById(id + '-tab');
+            if(targetTab) targetTab.classList.remove('hidden');
+            
+            const titles = { 'dashboard': 'لوحة التحكم', 'staff': 'شؤون الموظفين', 'invoices': 'مركز الفواتير المباشرة', 'monitoring': 'الرقابة المباشرة', 'loans': 'إدارة السلف المالية', 'salaries': 'إدارة الرواتب', 'complaints': 'الشكاوى والميدان' };
+            document.getElementById('tab-title').innerText = titles[id] || 'الناصرية';
+
+            if(id === 'monitoring') {
+                document.getElementById('side-dot').style.display = 'none';
+                document.getElementById('main-dot').style.display = 'none';
+                loadMonitoringMessages();
+            }
+            if(id === 'complaints') {
+                document.getElementById('complaints-dot').style.display = 'none';
+                renderFieldRequests();
+            }
+            render();
+        }
+
+        function renderFieldRequests() {
+            const container = document.getElementById('field-requests-container');
+            if(!container) return;
+            const requests = JSON.parse(localStorage.getItem('nas_worker_requests')) || [];
+            
+            if(requests.length === 0) {
+                container.innerHTML = '<div class="text-center text-slate-600 text-xs py-10 italic">لا توجد طلبات واردة من الميدان حالياً</div>';
+                return;
+            }
+
+            container.innerHTML = requests.map(req => {
+                let sClass = 'st-pending', sText = 'بانتظار الرد';
+                if(req.status === 'working') { sClass = 'st-working'; sText = 'جاري التنفيذ'; }
+                if(req.status === 'approved') { sClass = 'st-approved'; sText = 'تمت الموافقة'; }
+                if(req.status === 'rejected') { sClass = 'st-rejected'; sText = 'مرفوض'; }
+
+                return `
+                <div class="field-request-card">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-bold text-white">${req.empName} <span class="text-gold opacity-50 font-mono text-[10px]">ID: ${req.empId}</span></span>
+                        <span class="status-badge ${sClass}">${sText}</span>
+                    </div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <i class="fas ${req.type === 'تقديم شكوى' ? 'fa-bullhorn text-red-500' : 'fa-hand-holding-usd text-emerald-500'} text-[10px]"></i>
+                        <span class="text-[11px] font-black gold-text">${req.type}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 bg-black/30 p-2 rounded mb-3 border border-white/5">${req.text}</p>
+                    <div class="flex justify-between items-center border-t border-white/5 pt-2">
+                        <span class="text-[9px] text-slate-500 italic">${req.time}</span>
+                        <div class="flex gap-1">
+                            <button onclick="updateReqStatus(${req.id}, 'working')" class="w-6 h-6 bg-blue-500/10 text-blue-500 rounded text-[10px] hover:bg-blue-500 hover:text-white transition"><i class="fas fa-spinner"></i></button>
+                            <button onclick="updateReqStatus(${req.id}, 'approved')" class="w-6 h-6 bg-emerald-500/10 text-emerald-500 rounded text-[10px] hover:bg-emerald-500 hover:text-white transition"><i class="fas fa-check"></i></button>
+                            <button onclick="updateReqStatus(${req.id}, 'rejected')" class="w-6 h-6 bg-red-500/10 text-red-500 rounded text-[10px] hover:bg-red-500 hover:text-white transition"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        window.updateReqStatus = function(reqId, status) {
+            let requests = JSON.parse(localStorage.getItem('nas_worker_requests')) || [];
+            const idx = requests.findIndex(r => r.id === reqId);
+            if(idx > -1) {
+                requests[idx].status = status;
+                localStorage.setItem('nas_worker_requests', JSON.stringify(requests));
+                renderFieldRequests();
+                NAS.logs.unshift(`نظام الميدان: تم تحديث حالة طلب من ${requests[idx].empName} إلى ${status}`);
+            }
+        };
+
+        function payAllSalaries() {
+            if(NAS.staff.length === 0) return alert('لا يوجد موظفون في النظام');
+            if(confirm('هل تم تسليم الرواتب لجميع الموظفين؟ سيتم تصفير جميع السلف المسجلة الآن.')) {
+                NAS.staff.forEach(s => { s.totalLoans = 0; });
+                NAS.logs.unshift(`نظام الرواتب: تم تصفير كافة السلف بتاريخ ${new Date().toLocaleDateString('ar-SA')}`);
+                saveAndRender();
+                alert('تمت العملية بنجاح: تم تصفير سلف جميع الموظفين.');
+            }
+        }
+
+        function searchForLoan() {
+            const id = document.getElementById('loan-search-id').value;
+            const staff = NAS.staff.find(s => s.empId == id);
+            if(staff) {
+                currentLoanStaffId = staff.id;
+                document.getElementById('loan-name').innerText = staff.name;
+                document.getElementById('loan-dept').innerText = staff.dept;
+                document.getElementById('loan-salary-view').innerText = (staff.salary || 0) + ' ر.س';
+                document.getElementById('loan-total-view').innerText = (staff.totalLoans || 0) + ' ر.س';
+                document.getElementById('loan-result').classList.remove('hidden');
+            } else {
+                alert('لم يتم العثور على موظف بهذا الـ ID');
+                document.getElementById('loan-result').classList.add('hidden');
+            }
+        }
+
+        function applyLoan() {
+            const amount = parseFloat(document.getElementById('loan-amount').value);
+            if(!amount || amount <= 0) return alert('يرجى إدخال مبلغ صحيح');
+            const idx = NAS.staff.findIndex(s => s.id === currentLoanStaffId);
+            if(idx > -1) {
+                NAS.staff[idx].totalLoans = (parseFloat(NAS.staff[idx].totalLoans) || 0) + amount;
+                NAS.logs.unshift(`تم منح سلفة بقيمة ${amount} للموظف ${NAS.staff[idx].name}`);
+                saveAndRender();
+                searchForLoan();
+                document.getElementById('loan-amount').value = '';
+                alert('تمت إضافة السلفة وخصمها من سجل الرواتب بنجاح');
+            }
+        }
+
+        function clearLoans() {
+            if(confirm('هل تريد تصفير كافة سلف هذا الموظف؟')) {
+                const idx = NAS.staff.findIndex(s => s.id === currentLoanStaffId);
+                if(idx > -1) {
+                    NAS.staff[idx].totalLoans = 0;
+                    saveAndRender();
+                    searchForLoan();
+                }
+            }
+        }
+
+        function renderInvoices() {
+            const invoices = JSON.parse(localStorage.getItem('nas_captured_invoices')) || [];
+            const grid = document.getElementById('captured-invoices-grid');
+            if(!grid) return;
+            if(invoices.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-20 text-center text-slate-600 border-2 border-dashed border-slate-800 rounded-3xl">بانتظار التقاط أول فاتورة من الكاميرا...</div>`;
+                return;
+            }
+            grid.innerHTML = invoices.map((img, index) => `
+                <div class="glass-card p-3 relative group">
+                    <img src="${img}" class="w-full h-56 object-cover rounded-xl cursor-zoom-in border border-slate-700" onclick="window.open(this.src)">
+                    <div class="absolute top-4 right-4 flex gap-2">
+                         <button onclick="deleteSingleInvoice(${index})" class="bg-red-600 w-8 h-8 rounded-full opacity-0 group-hover:opacity-100 transition shadow-xl"><i class="fas fa-trash text-xs"></i></button>
+                    </div>
+                    <p class="text-[10px] mt-3 text-gold font-mono text-center">فاتورة #${invoices.length - index}</p>
+                </div>
+            `).join('');
+        }
+
+        function deleteSingleInvoice(index) {
+            let invoices = JSON.parse(localStorage.getItem('nas_captured_invoices')) || [];
+            invoices.splice(index, 1);
+            localStorage.setItem('nas_captured_invoices', JSON.stringify(invoices));
+            render();
+        }
+
+        function toggleEngFields() {
+            const dept = document.getElementById('dept').value;
+            const engDiv = document.getElementById('eng-options');
+            dept === 'المهندسين' ? engDiv.classList.remove('hidden') : engDiv.classList.add('hidden');
+        }
+
+        function addStaff() {
+            const name = document.getElementById('name').value;
+            const iqama = document.getElementById('iqama').value;
+            const empId = document.getElementById('emp-id').value;
+            const target = document.getElementById('target').value;
+            const deptValue = document.getElementById('dept').value;
+            if(!name || !iqama || !empId || !target) return alert('يرجى ملء كافة البيانات');
+            NAS.staff.push({ 
+                id: Date.now(), empId, iqama, name, dept: deptValue, 
+                specialty: deptValue === 'المهندسين' ? document.getElementById('eng-type').value : '---', 
+                target, salary: 0, totalLoans: 0, absences: [], 
+                assets: { هاتف: false, سيارة: false, سترة: false, منزل: false, لاسلكي: false } 
+            });
+            saveAndRender();
+            document.getElementById('staff-modal').classList.add('hidden');
+        }
+
+        function addCar() {
+            const brand = document.getElementById('car-brand').value;
+            const plate = document.getElementById('car-plate').value;
+            if(!brand || !plate) return alert('يرجى ملء البيانات');
+            NAS.cars.push({ id: Date.now(), brand, type: document.getElementById('car-type').value, color: document.getElementById('car-color').value, plate });
+            localStorage.setItem('nas_cars', JSON.stringify(NAS.cars));
+            document.getElementById('car-modal').classList.add('hidden');
+            render();
+        }
+
+        function loadMonitoringMessages() {
+            const messages = JSON.parse(localStorage.getItem('nas_monitoring_msgs')) || [];
+            const resBox = document.getElementById('mon-response');
+            if(!resBox) return;
+            resBox.innerHTML = messages.length ? messages.map(m => `<div class="border-b border-slate-800 pb-3"><span class="text-gold text-xs">[${m.time}]</span> <span class="text-white">${m.text}</span></div>`).join('') : 'لا توجد بيانات رقابة حالية';
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('nas_staff', JSON.stringify(NAS.staff));
+            render();
+        }
+
+        function render() {
+            // الرواتب والسلف
+            const salList = document.getElementById('salaries-list');
+            if(salList) {
+                salList.innerHTML = NAS.staff.map(s => `
+                    <tr>
+                        <td class="font-bold">${s.name}</td>
+                        <td>${s.dept}</td>
+                        <td class="font-mono text-emerald-400">${s.salary || 0} ر.س</td>
+                        <td class="font-mono text-red-500">${s.totalLoans || 0} ر.س</td>
+                        <td class="font-mono text-white bg-gold/10 font-black">${(s.salary || 0) - (s.totalLoans || 0)} ر.س</td>
+                        <td><input type="number" onchange="updateBaseSalary(${s.id}, this.value)" class="w-24 !p-1 text-xs" placeholder="تعديل"></td>
+                    </tr>
+                `).join('');
+            }
+
+            // الموظفين
+            const staffList = document.getElementById('staff-list');
+            if(staffList) {
+                staffList.innerHTML = NAS.staff.map(s => `
+                    <tr>
+                        <td class="font-mono text-gold">${s.empId}</td>
+                        <td class="font-bold">${s.name}</td>
+                        <td>${s.dept}</td>
+                        <td>${s.specialty}</td>
+                        <td class="font-mono">${s.target}</td>
+                        <td><span class="status-badge bg-emerald-500/20 text-emerald-500">نشط</span></td>
+                        <td><button onclick="deleteStaff(${s.id})" class="text-red-500"><i class="fas fa-trash"></i></button></td>
+                    </tr>
+                `).join('');
+            }
+            
+            document.getElementById('activity-log').innerHTML = NAS.logs.map(log => `<div>> ${log}</div>`).join('');
+            renderInvoices();
+        }
+
+        function updateBaseSalary(id, val) {
+            const idx = NAS.staff.findIndex(s => s.id === id);
+            if(idx > -1) {
+                NAS.staff[idx].salary = parseFloat(val);
+                saveAndRender();
+            }
+        }
+
+        function deleteStaff(id) {
+            if(confirm('حذف الموظف نهائياً؟')) {
+                NAS.staff = NAS.staff.filter(s => s.id !== id);
+                saveAndRender();
+            }
+        }
+
+        // فحص التوثيق عند التحميل
+        window.onload = function() {
+            if(localStorage.getItem('sys_auth') === 'true') {
+                document.getElementById('login-screen').style.display = 'none';
+                render();
+            }
+            setInterval(() => {
+                document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('en-GB');
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

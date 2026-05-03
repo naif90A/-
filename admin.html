@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>الناصرية - غرفة تحكم الرقابة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        :root { --gold: #d4af37; --dark: #0a0a0a; --panel: #161b22; }
+        body { font-family: 'Cairo', sans-serif; background: var(--dark); color: #e6edf3; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .glass-card { background: var(--panel); border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        .btn-gold { background: var(--gold); color: #000; transition: 0.3s; }
+        .btn-gold:hover { transform: scale(1.02); filter: brightness(1.2); }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card w-full max-w-2xl p-8">
+        <div class="text-center mb-8 border-b border-slate-700 pb-6">
+            <h1 class="text-4xl font-black text-gold italic mb-2"><i class="fas fa-shield-halved"></i> الناصرية</h1>
+            <p class="text-sm text-slate-400 tracking-widest uppercase">غرفة تحكم الرقابة وإصدار التعميمات</p>
+        </div>
+
+        <div class="space-y-6">
+            <div>
+                <label class="block text-gold font-bold mb-2">نص التعميم / الأمر الميداني:</label>
+                <textarea id="admin-msg" class="w-full h-40 bg-black border border-slate-700 rounded-xl p-4 text-white focus:outline-none focus:border-gold" placeholder="اكتب التعليمات ليتم بثها فوراً لشاشات الموظفين..."></textarea>
+            </div>
+            
+            <button onclick="broadcastMessage()" class="btn-gold w-full p-4 font-black rounded-xl text-lg flex justify-center items-center gap-2">
+                <i class="fas fa-paper-plane"></i> إرسال أمر فوري
+            </button>
+            
+            <div class="flex justify-between">
+                <button onclick="clearMessages()" class="text-red-500 text-sm hover:underline"><i class="fas fa-trash"></i> مسح سجل الرسائل</button>
+                <span id="status-text" class="text-emerald-500 text-sm font-bold opacity-0 transition-opacity">تم الإرسال بنجاح! ✓</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function broadcastMessage() {
+            const msgInput = document.getElementById('admin-msg');
+            const msgText = msgInput.value.trim();
+            
+            if (!msgText) return alert('الرجاء كتابة رسالة أولاً!');
+
+            // جلب الرسائل القديمة أو إنشاء مصفوفة جديدة
+            let messages = JSON.parse(localStorage.getItem('nas_monitoring_msgs')) || [];
+            
+            // إضافة الرسالة الجديدة مع الوقت الحالي
+            const timeNow = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            messages.push({ text: msgText, time: timeNow });
+            
+            // حفظها في التخزين المحلي (هذا سيقوم بتفعيل الحدث في الصفحة الأخرى فوراً)
+            localStorage.setItem('nas_monitoring_msgs', JSON.stringify(messages));
+            
+            // تفريغ الحقل وإظهار رسالة نجاح
+            msgInput.value = '';
+            const statusText = document.getElementById('status-text');
+            statusText.classList.remove('opacity-0');
+            setTimeout(() => statusText.classList.add('opacity-0'), 2000);
+        }
+
+        function clearMessages() {
+            if(confirm('هل أنت متأكد من مسح جميع التعميمات من شاشات الموظفين؟')) {
+                localStorage.removeItem('nas_monitoring_msgs');
+                alert('تم مسح السجل.');
+            }
+        }
+    </script>
+</body>
+</html>
